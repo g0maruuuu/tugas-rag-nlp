@@ -258,8 +258,8 @@ SCORE_THRESHOLD = 0.30 # skor minimum cosine similarity
 
 | Parameter | Nilai Default | Fungsi |
 | --- | --- | --- |
-| `CHUNK_OVERLAP` | 60 | *(Jelaskan fungsi overlap antar chunk dan apa dampaknya jika terlalu besar/kecil)* |
-| `SCORE_THRESHOLD` | 0.30 | *(Jelaskan fungsi threshold skor dan kapan harus dinaikkan/diturunkan)* |
+| `CHUNK_OVERLAP` | 60 | Menentukan berapa banyak kata yang "dibagi" antara dua chunk yang berurutan. Fungsinya agar informasi di perbatasan antar-chunk tidak hilang. Jika terlalu kecil, kalimat yang melintasi batas chunk bisa terpotong; jika terlalu besar, banyak konten yang duplikat dan pemborosan storage serta komputasi. |
+| `SCORE_THRESHOLD` | 0.30 | Batas minimum cosine similarity agar sebuah chunk dianggap relevan. Chunk dengan skor di bawah 0.30 langsung dibuang sebelum reranking. Naikkan threshold jika terlalu banyak chunk tidak relevan masuk ke konteks; turunkan jika sistem terlalu sering menjawab "I don't know" padahal informasinya ada di dokumen. |
 
 ---
 
