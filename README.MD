@@ -53,23 +53,23 @@ Saat dokumen PDF diupload, teksnya dipotong-potong menjadi bagian kecil (chunk) 
 
 **Fungsi:** *(Jelaskan dengan kata-katamu sendiri apa fungsi dari CHUNK_SIZE)*
 
-> Jawab: ...
+> Jawab: CHUNK_SIZE menentukan seberapa besar potongan teks yang dibuat saat dokumen PDF diproses. Misalnya, dengan CHUNK_SIZE = 300, setiap chunk berisi maksimal 300 kata. Fungsinya adalah mengatur seberapa besar "blok informasi" yang akan dicocokkan dengan pertanyaan pengguna
 
 **Pengaruhnya:**
 
 | Range Nilai | Efek |
 | --- | --- |
-| **Kecil (100–200)** | *(Jelaskan pengaruhnya terhadap presisi dan kelengkapan konteks)* |
-| **Sedang (250–400)** ⭐ Recommended | *(Jelaskan mengapa range ini direkomendasikan)* |
-| **Besar (500–1000)** | *(Jelaskan pengaruhnya terhadap pencarian dan relevansi)* |
+| **Kecil (100–200)** | Presisi tinggi karena setiap chunk sangat spesifik, tapi risiko konteks terpotong besar,satu chunk mungkin tidak cukup untuk menjawab pertanyaan yang butuh beberapa kalimat berurutan |
+| **Sedang (250–400)** ⭐ Recommended | Keseimbangan antara presisi dan kelengkapan konteks. Chunk cukup besar untuk menyimpan satu ide utuh, tapi tidak terlalu besar sehingga masih relevan saat dicari dengan vektor. |
+| **Besar (500–1000)** | Setiap chunk mengandung lebih banyak informasi, tapi vektor embedding-nya menjadi "rata-rata" dari terlalu banyak topik, pencarian jadi kurang presisi dan chunk yang tidak relevan bisa ikut terbawa. |
 
 **Pertanyaan Refleksi:**
 
 * Chunk besar atau kecil yang lebih tepat untuk dokumen yang kamu tes? Mengapa?
-  > Jawab: ...
+  > Jawab: saya menggunakan dokumen yang 5 page manual dan mendapat chunck sedang (350) lebih cocok.Chunk kecil berisiko memotong penjelasan di tengah-tengah, sementara chunk besar membuat embedding terlalu umum sehingga hasil pencarian kurang akurat.
 
 * Apa yang terjadi kalau jawaban terasa "terpotong" atau kurang konteks? Parameter mana yang harus diubah?
-  > Jawab: ...
+  > Jawab: dapat menaikan nilai CHUNK_SIZE agar setiap potongan mengandung lebih banyak informasi,bisa juga menaikan CHUNK_OVERLAP pada seksi non-tunable agarr informasi di batas antar-chunk tidak hilang
 
 ---
 
@@ -85,25 +85,25 @@ Setelah pertanyaan diubah jadi vektor, sistem mencari chunk yang paling mirip. `
 
 **Fungsi:** *(Jelaskan dengan kata-katamu sendiri apa fungsi dari TOP_K_INITIAL)*
 
-> Jawab: ...
+> Jawab: TOP_K_INITIAL menentukan berapa banyak chunk kandidat yang diambil dari hasil pencarian vektor tahap pertama. Ini adalah "jaring" awal sebelum disaring lebih ketat oleh reranker. Semakin besar nilainya, semakin banyak kandidat yang dipertimbangkan sebelum dipilih yang terbaik.
 
 **Pengaruhnya:**
 
 | Range Nilai | Efek |
 | --- | --- |
-| **Kecil (5–10)** | *(Jelaskan pengaruhnya terhadap kecepatan dan recall)* |
-| **Sedang (15–25)** ⭐ Recommended | *(Jelaskan mengapa range ini direkomendasikan)* |
-| **Besar (30–50)** | *(Jelaskan pengaruhnya terhadap recall dan waktu proses)* |
+| **Kecil (5–10)** | Proses cepat, tapi recall rendah ada risiko chunk yang sebenarnya relevan tidak masuk ke kandidat awal sama sekali, sehingga reranker tidak bisa menyelamatkannya. |
+| **Sedang (15–25)** ⭐ Recommended | Cukup banyak kandidat untuk reranker bekerja optimal tanpa membebani proses terlalu berat. Recall terjaga, latency tetap wajar. |
+| **Besar (30–50)** | Recall semakin tinggi karena lebih banyak chunk ditimbang, tapi waktu reranking meningkat signifikan karena reranker harus memproses lebih banyak query dan chunk. |
 
 > 💡 **Catatan:** Nilai ini hanya berpengaruh signifikan jika `USE_RERANKER = True`. Tanpa reranker, yang dipakai langsung hanya `FINAL_TOP_M` teratas.
 
 **Pertanyaan Refleksi:**
 
 * Apakah top-k kecil (5–10) cukup untuk dataset kamu? Jelaskan alasannya.
-  > Jawab: ...
+  > Jawab: untuk dokument 1 page cukup karena chucknya tidak banyak,namun pada saat test dokumen 5 page dengan topik manual dapat melewatkan chunk penting yang skornya tidak teratas tapi tetap relevan secara semantik.
 
 * Apa hubungan antara `TOP_K_INITIAL` dan `USE_RERANKER`?
-  > Jawab: ...
+  > Jawab: Keduanya bekerja berpasangan. TOP_K_INITIAL menentukan berapa banyak kandidat yang "lolos" dari vector search, lalu reranker yang mengurutkan ulang kandidat tersebut secara lebih akurat. Jika USE_RERANKER = False, TOP_K_INITIAL tidak berpengaruh banyak karena sistem langsung mengambil FINAL_TOP_M teratas dari cosine similarity tanpa evaluasi ulang.
 
 ---
 
@@ -119,25 +119,25 @@ Dari sekian banyak kandidat yang ditemukan, hanya **M teratas** (setelah reranki
 
 **Fungsi:** *(Jelaskan dengan kata-katamu sendiri apa fungsi dari FINAL_TOP_M)*
 
-> Jawab: ...
+> Jawab: FINAL_TOP_M menentukan berapa banyak chunk yang akhirnya dikirim ke LLM sebagai konteks untuk menjawab pertanyaan. Ini adalah "output" dari proses retrieval jumlah chunk yang benar-benar dibaca oleh model bahasa.
 
 **Pengaruhnya:**
 
 | Range Nilai | Efek |
 | --- | --- |
-| **Sedikit (2–3)** | *(Jelaskan pengaruhnya terhadap fokus jawaban dan risiko konteks terlewat)* |
-| **Sedang (4–6)** ⭐ Recommended | *(Jelaskan mengapa range ini direkomendasikan)* |
-| **Banyak (7–10)** | *(Jelaskan pengaruhnya terhadap kelengkapan, kecepatan, dan potensi kebingungan LLM)* |
+| **Sedikit (2–3)** | Jawaban lebih fokus dan latency rendah, tapi berisiko melewatkan informasi penting jika pertanyaan butuh konteks dari beberapa bagian dokumen yang berbeda. |
+| **Sedang (4–6)** ⭐ Recommended | Konteks cukup kaya tanpa membebani model dengan terlalu banyak token. Keseimbangan antara kelengkapan dan efisiensi. |
+| **Banyak (7–10)** | Lebih sedikit risiko melewatkan informasi, tapi latency meningkat karena token yang dikirim ke LLM lebih banyak |
 
 > 💡 **Catatan:** Semakin banyak konteks = semakin banyak token yang dikirim ke LLM = latency lebih tinggi. Jaga agar tetap efisien.
 
 **Pertanyaan Refleksi:**
 
 * Benarkah "semakin banyak konteks semakin bagus"? Jelaskan berdasarkan eksperimenmu.
-  > Jawab: ...
+  > Jawab: Tidak selalu. Mengirim terlalu banyak konteks justru bisa menurunkan kualitas jawaban karena LLM harus memproses lebih banyak informasi dan rentan teralihkan oleh chunk yang kurang relevan. Selain itu, latency naik dan biaya token meningkat. Kuncinya adalah konteks yang tepat, bukan konteks yang banyak.
 
 * Apa yang terjadi kalau konteks yang dikirim ke LLM saling bertentangan?
-  > Jawab: ...
+  > Jawab: LLM bisa menghasilkan jawaban yang ambigu, tidak konsisten, atau bahkan salah. Dalam kasus terburuk, model akan menggabungkan informasi yang bertentangan dan menghasilkan jawaban yang tampak masuk akal tapi sebenarnya tidak akurat. Ini adalah salah satu alasan reranker penting untuk memastikan chunk yang masuk sebagai konteks memang saling mendukung dan relevan.
 
 ---
 
@@ -153,24 +153,24 @@ Reranker adalah model tambahan (Cross-Encoder) yang mengevaluasi ulang pasangan 
 
 **Fungsi:** *(Jelaskan dengan kata-katamu sendiri apa fungsi dari USE_RERANKER)*
 
-> Jawab: ...
+> Jawab: USE_RERANKER mengaktifkan model Cross-Encoder yang mengevaluasi ulang setiap pasangan pertanyaan dan chunk secara mendalam, berbeda dari vector search yang hanya menghitung kemiripan vektor secara kasar. Reranker "membaca" pertanyaan dan chunk secara bersamaan sehingga penilaian relevansinya jauh lebih akurat.
 
 **Pengaruhnya:**
 
 | Mode | Efek |
 | --- | --- |
-| `True` | *(Jelaskan pengaruhnya terhadap presisi, relevansi konteks, dan latency)* |
-| `False` | *(Jelaskan apa yang terjadi jika hanya mengandalkan cosine similarity)* |
+| `True` | Presisi retrieval meningkat signifikan, terutama untuk pertanyaan yang ambigu. Chunk yang benar-benar relevan secara semantik diprioritaskan meski skor cosine similarity-nya tidak tertinggi. Konsekuensinya adalah latency bertambah karena ada proses evaluasi tambahan. |
+| `False` | Sistem hanya mengandalkan cosine similarity dari embedding. Lebih cepat, tapi rentan meloloskan chunk yang "mirip kata-katanya" tapi tidak relevan secara maknawi terhadap pertanyaan |
 
 > 💡 **Catatan:** Untuk dokumen teknis atau pertanyaan yang ambigu, reranker sangat membantu. Untuk kecepatan maksimal, matikan.
 
 **Pertanyaan Refleksi:**
 
 * Pada query jenis apa reranker paling terasa manfaatnya? Berikan contoh.
-  > Jawab: ...
+  > Jawab: Reranker paling terasa manfaatnya pada query yang ambigu atau membutuhkan pemahaman konteks penuh. Contoh: query seperti "Apa risiko utama yang disebutkan di bagian kesimpulan?" — kata "risiko" mungkin muncul di banyak chunk, tapi hanya reranker yang bisa menilai mana yang paling relevan dengan frasa "bagian kesimpulan". Vector search saja mungkin mengambil chunk yang menyebut "risiko" di tempat lain.
 
 * Berapa kira-kira tambahan latency saat reranker dinyalakan di eksperimenmu?
-  > Jawab: ...
+  > Jawab: Secara umum, pengaktifan reranker menambah latency sekitar 200–800ms tergantung jumlah kandidat chunk TOP_K_INITIAL dan hardware yang digunakan. Semakin banyak kandidat yang harus dievaluasi reranker, semakin besar tambahan waktunya.
 
 ---
 
@@ -186,26 +186,26 @@ Temperature mengatur distribusi probabilitas saat LLM memilih kata berikutnya. S
 
 **Fungsi:** *(Jelaskan dengan kata-katamu sendiri apa fungsi dari TEMPERATURE)*
 
-> Jawab: ...
+> Jawab: Temperature mengontrol seberapa "acak" LLM dalam memilih kata berikutnya saat menghasilkan jawaban. Nilai rendah membuat model selalu memilih kata yang paling probable, sedangkan nilai tinggi memberi ruang bagi model untuk memilih kata yang lebih bervariasi dan kreatif.
 
 **Pengaruhnya:**
 
 | Range Nilai | Efek |
 | --- | --- |
-| **0.0–0.2** ⭐ Recommended untuk RAG | *(Jelaskan sifat jawaban di range ini: konsistensi, faktualitas)* |
-| **0.3–0.5** | *(Jelaskan sifat jawaban di range ini)* |
-| **0.6–0.8** | *(Jelaskan sifat jawaban di range ini: kreativitas, variasi)* |
-| **0.9–1.0** | *(Jelaskan risiko jawaban di range ini: halusinasi, keacakan)* |
+| **0.0–0.2** ⭐ Recommended untuk RAG | Jawaban sangat konsisten, faktual, dan "grounded" pada konteks. Model hampir selalu mereproduksi informasi dari dokumen tanpa berimprovisasi. Ideal untuk RAG. |
+| **0.3–0.5** | Jawaban masih cukup akurat tapi mulai ada variasi dalam cara penyampaian. Cocok untuk ringkasan atau parafrase yang butuh sedikit fleksibilitas bahasa. |
+| **0.6–0.8** | Jawaban lebih kreatif dan bervariasi antar percobaan. Cocok untuk brainstorming atau penulisan kreatif, tapi kurang ideal untuk QA berbasis dokumen. |
+| **0.9–1.0** | Jawaban sangat bervariasi dan berisiko tinggi menghasilkan halusinasi,model bisa menambahkan informasi yang tidak ada di konteks karena "bebas" memilih token apapun. |
 
 > ⚠️ **Catatan:** Untuk RAG (jawaban berdasarkan dokumen), gunakan temperature rendah (0.1–0.3) agar jawaban tetap *grounded* pada konteks yang diberikan.
 
 **Pertanyaan Refleksi:**
 
 * Untuk QA berbasis dokumen perusahaan, temperatur ideal berapa? Jelaskan alasannya.
-  > Jawab: ...
+  > Jawab: Temperatur ideal adalah 0.1–0.2. Dokumen perusahaan biasanya berisi informasi spesifik (kebijakan, angka, prosedur) yang harus disampaikan persis seperti di dokumen. Temperature rendah memastikan model tidak "berkreasi" di luar konteks dan jawabannya bisa diverifikasi langsung dari sumber.
 
 * Apa yang terjadi pada jawaban saat kamu naikkan temperature ke 0.9?
-  > Jawab: ...
+  > Jawab: Jawaban menjadi lebih panjang, mengalir, dan terdengar percaya diri tapi akurasinya menurun. Model mulai menambahkan detail yang tidak ada di dokumen, mengubah angka atau nama, atau menarik kesimpulan yang tidak didukung konteks. Setiap kali pertanyaan yang sama diajukan, jawabannya bisa berbeda-beda.
 
 ---
 
@@ -229,19 +229,19 @@ Setiap model punya ukuran parameter dan kemampuan yang berbeda. Isi tabel di baw
 
 | Model | Ukuran | Pengaruh terhadap Kecepatan & Kualitas |
 | --- | --- | --- |
-| `llama-3.1-8b-instant` (Default) | 8B parameter | *(Jelaskan kecepatan, kualitas jawaban, dan kapan cocok dipakai)* |
-| `openai/gpt-oss-120b` | 120B parameter | *(Jelaskan kecepatan, kualitas jawaban, dan kapan cocok dipakai)* |
-| `llama-3.3-70b-versatile` | 70B parameter | *(Jelaskan kecepatan, kualitas jawaban, dan kapan cocok dipakai)* |
+| `llama-3.1-8b-instant` (Default) | 8B parameter | Sangat cepat,respons dalam hitungan detik, cocok untuk development, testing, atau use-case yang butuh throughput tinggi. Kualitas jawaban baik untuk pertanyaan sederhana, tapi bisa kurang akurat untuk pertanyaan kompleks yang butuh reasoning mendalam |
+| `openai/gpt-oss-120b` | 120B parameter | Paling lambat di antara tiga pilihan, tapi kualitas jawabannya paling tinggi — mampu memahami konteks kompleks, menjawab dengan nuansa, dan lebih tahan terhadap ambiguitas. Cocok untuk produksi di mana akurasi adalah prioritas utama. |
+| `llama-3.3-70b-versatile` | 70B parameter | Titik tengah yang baik antara kecepatan dan kualitas. Lebih lambat dari 8B tapi jauh lebih akurat, dan lebih cepat dari 120B dengan kualitas yang mendekati. Cocok untuk use-case produksi dengan budget komputasi terbatas. |
 
 > 💡 **Tips:** Mulai dengan `llama-3.1-8b-instant` untuk development. Saat butuh akurasi tinggi, switch ke `llama-3.3-70b-versatile` atau `openai/gpt-oss-120b`.
 
 **Pertanyaan Refleksi:**
 
 * Apakah peningkatan kualitas jawaban dari model besar sebanding dengan penambahan waktu? Jelaskan.
-  > Jawab: ...
+  > Jawab: Tergantung use case dan jenis dokumen. Untuk pertanyaan yang sederhana dan langsung , model llama instant sudah cukup dan tidak perlu membayar latency. Tapi untuk pertanyaan yang butuh sintesis informasi dari beberapa bagian dokumen atau reasoning berlapis, model gpt (dan bsai juga llama versatile) memberikan peningkatan kualitas yang signifikan dan layak menunggu lebih lama. 
 
 * Model mana yang paling cocok untuk use-case dokumenmu? Mengapa?
-  > Jawab: ...
+  > Jawab: Untuk dokumen 1 page llam instant sudah cukup menghitung kualitas jawaban dan latency,sedangkan dokumen besar seperti 5 page manual,model llama versatile dan gpt sangat cocok namun latency yang relatif lama
 
 ---
 
